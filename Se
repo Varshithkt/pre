@@ -1,103 +1,15 @@
 import tkinter as tk
-from tkinter import messagebox
 
 
-class GearStateMachine:
+class GearSelector:
 
     def __init__(self, root):
-
         self.root = root
         self.root.title("Transmission Control Unit")
-        self.root.geometry("500x500")
+        self.root.geometry("600x600")
 
         self.current_gear = "P"
 
-        # Title
-        title = tk.Label(
-            root,
-            text="Transmission Control Unit",
-            font=("Arial", 18, "bold")
-        )
-        title.pack(pady=10)
-
-        # Current Gear Display
-        self.gear_label = tk.Label(
-            root,
-            text=f"Current Gear : {self.current_gear}",
-            font=("Arial", 16)
-        )
-        self.gear_label.pack(pady=10)
-
-        # Speed Input
-        speed_frame = tk.Frame(root)
-        speed_frame.pack()
-
-        tk.Label(
-            speed_frame,
-            text="Vehicle Speed (km/h):"
-        ).pack(side=tk.LEFT)
-
-        self.speed_entry = tk.Entry(speed_frame, width=10)
-        self.speed_entry.insert(0, "0")
-        self.speed_entry.pack(side=tk.LEFT)
-
-        # Circular Gear Layout
-        gear_frame = tk.Frame(root)
-        gear_frame.pack(pady=30)
-
-        self.n_btn = tk.Button(
-            gear_frame,
-            text="N",
-            width=8,
-            height=2,
-            command=lambda: self.shift_gear("N")
-        )
-        self.n_btn.grid(row=0, column=1)
-
-        self.p_btn = tk.Button(
-            gear_frame,
-            text="P",
-            width=8,
-            height=2,
-            command=lambda: self.shift_gear("P")
-        )
-        self.p_btn.grid(row=1, column=0)
-
-        self.center_label = tk.Label(
-            gear_frame,
-            text="⚙",
-            font=("Arial", 24)
-        )
-        self.center_label.grid(row=1, column=1)
-
-        self.d_btn = tk.Button(
-            gear_frame,
-            text="D",
-            width=8,
-            height=2,
-            command=lambda: self.shift_gear("D")
-        )
-        self.d_btn.grid(row=1, column=2)
-
-        self.r_btn = tk.Button(
-            gear_frame,
-            text="R",
-            width=8,
-            height=2,
-            command=lambda: self.shift_gear("R")
-        )
-        self.r_btn.grid(row=2, column=1)
-
-        # Status Label
-        self.status_label = tk.Label(
-            root,
-            text="Ready",
-            fg="blue",
-            font=("Arial", 12)
-        )
-        self.status_label.pack(pady=20)
-
-        # Allowed transitions
         self.allowed = {
             "P": ["R"],
             "R": ["P", "N"],
@@ -105,46 +17,147 @@ class GearStateMachine:
             "D": ["N"]
         }
 
-    def shift_gear(self, next_gear):
+        title = tk.Label(
+            root,
+            text="Transmission Control Unit",
+            font=("Arial", 18, "bold")
+        )
+        title.pack(pady=10)
+
+        self.gear_label = tk.Label(
+            root,
+            text=f"Current Gear: {self.current_gear}",
+            font=("Arial", 16)
+        )
+        self.gear_label.pack()
+
+        speed_frame = tk.Frame(root)
+        speed_frame.pack(pady=10)
+
+        tk.Label(speed_frame,
+                 text="Vehicle Speed (km/h):").pack(side=tk.LEFT)
+
+        self.speed_entry = tk.Entry(speed_frame, width=10)
+        self.speed_entry.insert(0, "0")
+        self.speed_entry.pack(side=tk.LEFT)
+
+        self.canvas = tk.Canvas(
+            root,
+            width=350,
+            height=350,
+            bg="white"
+        )
+        self.canvas.pack(pady=20)
+
+        # Gear Positions
+        self.positions = {
+            "N": (175, 70),
+            "P": (70, 175),
+            "D": (280, 175),
+            "R": (175, 280)
+        }
+
+        # Draw Gear Boxes
+        for gear, (x, y) in self.positions.items():
+
+            self.canvas.create_rectangle(
+                x - 30, y - 30,
+                x + 30, y + 30,
+                fill="lightgray"
+            )
+
+            self.canvas.create_text(
+                x,
+                y,
+                text=gear,
+                font=("Arial", 16, "bold")
+            )
+
+        # Shifter Knob
+        px, py = self.positions["P"]
+
+        self.knob = self.canvas.create_oval(
+            px - 15,
+            py - 15,
+            px + 15,
+            py + 15,l
+            fill="blue"
+        )
+
+        self.canvas.bind("<Button-1>", self.select_gear)
+
+        self.status = tk.Label(
+            root,
+            text="Ready",
+            fg="blue",
+            font=("Arial", 12)
+        )
+        self.status.pack()
+
+    def move_knob(self, gear):
+
+        x, y = self.positions[gear]
+
+        self.canvas.coords(
+            self.knob,
+            x - 15,
+            y - 15,
+            x + 15,
+            y + 15
+        )
+
+    def select_gear(self, event):
+
+        selected = None
+
+        for gear, (x, y) in self.positions.items():
+
+            if (x - 30 <= event.x <= x + 30 and
+                    y - 30 <= event.y <= y + 30):
+
+                selected = gear
+                break
+
+        if not selected:
+            return
 
         try:
             speed = int(self.speed_entry.get())
-        except ValueError:
-            self.status_label.config(
-                text="Enter valid speed",
+        except:
+            self.status.config(
+                text="Invalid speed",
                 fg="red"
             )
             return
 
-        # Rule 1
-        if next_gear == "P" and speed > 5:
-            self.status_label.config(
+        if selected == "P" and speed > 5:
+            self.status.config(
                 text="Cannot shift to P when speed > 5 km/h",
                 fg="red"
             )
             return
 
-        # Rule 2
-        if next_gear not in self.allowed[self.current_gear]:
-            self.status_label.config(
-                text=f"Invalid Shift: {self.current_gear} → {next_gear}",
+        if selected not in self.allowed[self.current_gear]:
+            self.status.config(
+                text=f"Invalid Shift: {self.current_gear} → {selected}",
                 fg="red"
             )
             return
 
-        # Valid shift
-        self.current_gear = next_gear
+        self.current_gear = selected
+
+        self.move_knob(selected)
 
         self.gear_label.config(
-            text=f"Current Gear : {self.current_gear}"
+            text=f"Current Gear: {self.current_gear}"
         )
 
-        self.status_label.config(
+        self.status.config(
             text=f"Shifted to {self.current_gear}",
             fg="green"
         )
 
 
 root = tk.Tk()
-app = GearStateMachine(root)
+app = GearSelector(root)
 root.mainloop()
